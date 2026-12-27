@@ -1,4 +1,5 @@
-/* Property Rent Hub: navigation, office enquiry form (to WhatsApp) and click tracking.
+/* Property Rent Hub: navigation, office enquiry form (to WhatsApp), click tracking and
+   small interface motion (header on scroll, smooth answers, phone bar).
    No dependencies. Works without analytics; when GA4 (gtag) or Google Tag Manager
    (dataLayer) is installed, WhatsApp, phone and form events are sent.
    Personal details typed into the form are never sent to analytics. */
@@ -6,7 +7,9 @@
   "use strict";
 
   var doc = document;
+  var root = doc.documentElement;
   var header = doc.querySelector(".site-header");
+  var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
   /* ---------------------------------------------------------------- menu */
   var toggle = doc.querySelector(".menu-toggle");
@@ -14,6 +17,7 @@
     toggle.addEventListener("click", function () {
       var open = header.classList.toggle("nav-open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      root.classList.toggle("menu-open", open);
     });
   }
 
@@ -31,10 +35,74 @@
       closeMenus(null);
       if (header && header.classList.contains("nav-open") && toggle) {
         header.classList.remove("nav-open");
+        root.classList.remove("menu-open");
         toggle.setAttribute("aria-expanded", "false");
         toggle.focus();
       }
     }
+  });
+
+  /* ------------------------------------------------------ header on scroll */
+  // Slim header with a shadow after the first bit of scrolling. Two thresholds stop it
+  // flickering when someone rests near the top of the page.
+  if (header) {
+    var slim = false, ticking = false;
+    var setSlim = function () {
+      ticking = false;
+      var y = window.pageYOffset || root.scrollTop || 0;
+      if (!slim && y > 24) { slim = true; header.classList.add("is-scrolled"); }
+      else if (slim && y < 8) { slim = false; header.classList.remove("is-scrolled"); }
+    };
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; window.requestAnimationFrame(setSlim); }
+    }, { passive: true });
+    setSlim();
+  }
+
+  /* ------------------------------------------- smooth FAQ and form details */
+  // Answers slide open and closed instead of jumping. Without animation support, or when the
+  // device asks for reduced motion, the normal open and close behaviour is left alone.
+  doc.querySelectorAll(".faq details, details.more").forEach(function (d) {
+    var summary = d.querySelector("summary");
+    if (!summary) return;
+    var anim = null;
+    summary.addEventListener("click", function (e) {
+      if (reduceMotion.matches || typeof d.animate !== "function") return;
+      e.preventDefault();
+      var opening = d.classList.contains("is-closing") || (!d.open && !d.classList.contains("is-opening"));
+      var start = d.getBoundingClientRect().height;
+      if (anim) { anim.cancel(); anim = null; }
+      d.style.overflow = "hidden";
+      var end;
+      if (opening) {
+        d.open = true;
+        end = d.getBoundingClientRect().height;
+      } else {
+        d.open = false;
+        end = d.getBoundingClientRect().height;
+        d.open = true;
+      }
+      d.classList.remove("is-opening", "is-closing");
+      d.classList.add(opening ? "is-opening" : "is-closing");
+      anim = d.animate({ height: [start + "px", end + "px"] }, { duration: 280, easing: "cubic-bezier(.2, .7, .2, 1)" });
+      anim.onfinish = function () {
+        anim = null;
+        d.open = opening;
+        d.classList.remove("is-opening", "is-closing");
+        d.style.overflow = "";
+      };
+    });
+  });
+
+  /* ------------------------------------------------- phone bar while typing */
+  // The Call and WhatsApp bar slides away while a form field has focus, so it never sits
+  // over the field or the on-screen keyboard.
+  var isField = function (el) {
+    return !!el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !/^(checkbox|radio|submit|button)$/.test(el.type || "");
+  };
+  doc.addEventListener("focusin", function (e) { if (isField(e.target)) root.classList.add("typing"); });
+  doc.addEventListener("focusout", function () {
+    window.setTimeout(function () { if (!isField(doc.activeElement)) root.classList.remove("typing"); }, 60);
   });
 
   /* ------------------------------------------------------------ tracking */
