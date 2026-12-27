@@ -601,10 +601,8 @@ def header_html(site, current):
     if p.get("enabled"):
         promo = (f'<div class="promo">{esc(p["text"])} '
                  f'<a href="{esc(site.wa(msg_with_ref(p["whatsapp_message"], "WEB-PROMO")))}" target="_blank" rel="noopener" data-wa="promo-bar">{esc(p["link_text"])}</a></div>')
-    phone = site.cfg["phone_display"]
     return (promo + '<header class="site-header"><div class="wrap header-inner">'
             f'<a class="brand" href="/">{LOGO_HEADER}</a>'
-            f'<a class="header-call" href="tel:{esc(site.cfg["phone_e164"])}" data-place="header" aria-label="Call {esc(phone)}">{ICON_PHONE}</a>'
             '<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">'
             '<span class="bars" aria-hidden="true"></span><span class="visually-hidden">Menu</span></button>'
             + nav_html(site, current)
@@ -651,11 +649,15 @@ WhatsApp and phone: <a href="tel:{esc(cfg["phone_e164"])}" data-place="footer" c
 </div></div></footer>'''
 
 
-def wa_float(site, message, area=""):
-    """Floating WhatsApp button shown on every page."""
+def action_bar(site, message, area=""):
+    """Call and WhatsApp bar fixed to the bottom of phone and tablet screens.
+    On wider screens the sticky header's WhatsApp button does this job, so the bar stays hidden."""
     a = f' data-area="{esc(area)}"' if area else ""
-    return (f'<a class="wa-float" href="{esc(site.wa(message))}" target="_blank" rel="noopener" data-wa="floating"{a} '
-            f'aria-label="Chat with Property Rent Hub on WhatsApp" title="Chat with us on WhatsApp">{ICON_WA}</a>')
+    return (f'<div class="action-bar" role="group" aria-label="Contact {esc(site.cfg["site_name"])}">'
+            f'<a class="ab-call" href="tel:{esc(site.cfg["phone_e164"])}" data-place="action-bar">{ICON_PHONE}'
+            f'<span>Call</span><span class="visually-hidden"> {esc(site.cfg["phone_display"])}</span></a>'
+            f'<a class="ab-wa" href="{esc(site.wa(message))}" target="_blank" rel="noopener" data-wa="action-bar"{a}>{ICON_WA}'
+            f'<span>WhatsApp</span></a></div>')
 
 
 def layout(site, page):
@@ -720,7 +722,7 @@ def layout(site, page):
 {page["body"]}
 </main>
 {footer_html(site)}
-{wa_float(site, page.get("mobile_message") or generic_message("WEB-FLOAT"), page.get("area", ""))}
+{action_bar(site, page.get("mobile_message") or generic_message("WEB-BAR"), page.get("area", ""))}
 <script src="/assets/js/site.js?v={ver["js/site.js"]}" defer></script>
 </body>
 </html>
@@ -824,7 +826,6 @@ def build_home(site):
 <p class="lede">{esc(h["supporting"])}</p>
 <div class="btn-row">
 <a class="btn btn-primary" href="/offices/">Explore Available Offices</a>
-{wa_button(site, "Contact Us on WhatsApp", generic_message("WEB-HOME"), "hero")}
 </div>
 {reviews_link(site, "reviews-link hero-reviews")}
 </div>

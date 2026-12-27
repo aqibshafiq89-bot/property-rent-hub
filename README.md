@@ -138,7 +138,7 @@ A website cannot send a WhatsApp message on the visitor's behalf; the visitor al
 
 The visitor's choices change in `build.py` (`ENQUIRY_CHOICES`). In GA4 each sent form records a `generate_lead` event with the location, team size and office type (never the name, phone or email); mark it as a key event.
 
-**Floating WhatsApp button:** a round WhatsApp icon sits in the bottom-right corner of every page and opens a chat with you directly. On location and office pages its message names the area or office. On phones the header also has a call button.
+**WhatsApp on every page:** on computers the WhatsApp button stays in the top bar as visitors scroll. On phones and tablets a bar at the bottom of the screen has two buttons, Call and WhatsApp; it slides away while someone is typing in a form or has the menu open. On location and office pages the WhatsApp message names the area or office.
 
 ## Adding a guide
 
@@ -148,7 +148,7 @@ Copy any file in `content/blog/`, change the JSON at the top (`slug`, `title`, `
 
 Every WhatsApp button carries `data-wa` (where it is on the page), `data-area` and, on office pages, `data-ref`. `assets/js/site.js` sends:
 
-- `whatsapp_click` with `link_placement`, `office_area`, `property_ref`, `page_type` (the floating button uses placement `floating`)
+- `whatsapp_click` with `link_placement`, `office_area`, `property_ref`, `page_type` (the phone bar uses placement `action-bar`)
 - `generate_lead` when the enquiry form is sent, with `link_placement`, `office_area`, `team_size`, `office_type`, `property_ref`
 - `phone_click` with `link_placement`, `page_type`
 
