@@ -131,6 +131,7 @@ class Site:
 # ============================================================== icons
 
 ICON_WA = ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.28-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41"/></svg>')
+ICON_STAR = ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.5l2.94 6.06 6.56.92-4.78 4.6 1.17 6.52L12 17.5l-5.89 3.1 1.17-6.52-4.78-4.6 6.56-.92z"/></svg>')
 ICON_PHONE = ('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>')
 # The logo artwork lives in brand/logo-original.png; tools/make_logo.py prepares these files.
 LOGO_HEADER = ('<img class="brand-logo" src="/assets/img/logo-lockup.webp" width="274" height="48" '
@@ -204,13 +205,26 @@ def ejari_value(v):
         v, "Ask us to confirm it for your business activity")
 
 
-def directory(site, rows, light=False):
-    out = ['<ul class="directory">']
+def directory(site, rows, level=3):
+    """Office cards: a picture, the area, the office type and a WhatsApp button.
+    A card without photos of that office shows the area's example photo, labelled as one."""
+    out = ['<ul class="office-cards">']
+    sizes = "(min-width: 1100px) 380px, (min-width: 700px) 46vw, 100vw"
     for r in rows:
-        out.append('<li class="dir-row">'
-                   f'<div class="dir-area"><a href="{r["href"]}">{esc(r["area"])}</a><small>{esc(r["sub"])}</small></div>'
-                   f'<div class="dir-type">{esc(r["type"])}<small>{esc(r["type_sub"])}</small></div>'
-                   f'<div class="dir-action">{r["action"]}</div></li>')
+        if r.get("photo"):
+            ph = r["photo"]
+            media = (f'<img src="/assets/img/properties/{esc(ph["file"])}" alt="" width="{ph.get("width", 1200)}" '
+                     f'height="{ph.get("height", 800)}" loading="lazy" decoding="async">')
+        else:
+            img = r["image"]
+            label = "Example photo" if is_photo(img) else "Illustration"
+            media = picture(img, "", sizes) + f'<span class="oc-tag">{label}</span>'
+        out.append('<li class="office-card">'
+                   f'<a class="oc-media" href="{r["href"]}" tabindex="-1" aria-hidden="true">{media}</a>'
+                   f'<div class="oc-body"><h{level} class="oc-title"><a href="{r["href"]}">{esc(r["area"])}</a></h{level}>'
+                   f'<p class="oc-type">{esc(r["type"])}</p>'
+                   f'<p class="oc-meta">{esc(r["type_sub"])}<br>{esc(r["sub"])}</p>'
+                   f'{r["action"]}</div></li>')
     out.append('</ul>')
     return "".join(out)
 
@@ -224,6 +238,7 @@ def property_row(site, p):
     return {
         "href": p["path"], "area": area, "sub": f"Ref {p['ref']}",
         "type": p["type"], "type_sub": ejari_label(p.get("ejari")),
+        "image": loc["image"], "photo": (p.get("photos") or [None])[0],
         "action": wa_button(site, "Get Rental Details", m["details"], "directory", area=loc["key"], ref=p["ref"]),
     }
 
@@ -233,6 +248,7 @@ def request_row(site, loc):
     return {
         "href": loc["path"], "area": loc.get("long_name", loc["name"]), "sub": loc["descriptor"],
         "type": "Private offices and workspaces", "type_sub": "Options shared on request",
+        "image": loc["image"],
         "action": wa_button(site, "Check Office Availability", m["availability"], "directory", area=loc["key"]),
     }
 
@@ -605,6 +621,8 @@ def footer_html(site):
         addr = "<br>".join(esc(x) for x in parts if x)
         if b.get("google_maps_url"):
             addr += f'<br><a href="{esc(b["google_maps_url"])}" rel="noopener" target="_blank">View on Google Maps</a>'
+        if b.get("google_reviews_url"):
+            addr += f'<br><a href="{esc(b["google_reviews_url"])}" rel="noopener" target="_blank" data-place="reviews-footer">Read our reviews on Google</a>'
         addr += "<br>"
     hours = ""
     if b.get("opening_hours"):
@@ -671,7 +689,8 @@ def layout(site, page):
 {canonical_tag}
 <meta name="robots" content="{esc(robots)}">
 <meta name="theme-color" content="#0A1A31">
-<link rel="preload" href="/assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/manrope-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bodoni-moda-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v={ver["css/site.css"]}">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -751,6 +770,25 @@ def image_alt(site, name):
     return IMAGES.get(name, {}).get("alt", "Offices in Dubai")
 
 
+def find_bar(site):
+    areas = "".join(f'<option value="{esc(l["key"])}">{esc(l.get("long_name", l["name"]))}</option>' for l in site.locations)
+    people = _options(ENQUIRY_CHOICES["people"][1:])
+    return (f'<form class="find-bar" data-find data-number="{esc(site.cfg["whatsapp_number"])}" action="/contact/" method="get" aria-labelledby="find-title">'
+            '<p class="find-title" id="find-title">Find an office</p>'
+            f'<label class="find-field"><span>Area</span><select name="area"><option value="">Any area</option>{areas}</select></label>'
+            f'<label class="find-field"><span>Team size</span><select name="people"><option value="">Any size</option>{people}</select></label>'
+            f'<button class="btn btn-wa find-submit" type="submit">{ICON_WA}<span>Get options on WhatsApp</span></button>'
+            '</form>')
+
+
+def reviews_link(site, cls="reviews-link"):
+    url = site.cfg["business"].get("google_reviews_url")
+    if not url:
+        return ""
+    return (f'<a class="{cls}" href="{esc(url)}" target="_blank" rel="noopener" data-place="reviews">'
+            f'{ICON_STAR}<span>Read our reviews on Google</span></a>')
+
+
 def strip_map(site):
     from art import panorama  # tools/art.py draws the hero illustration
     items = []
@@ -764,6 +802,7 @@ def strip_map(site):
         art = panorama(standalone=False)
     return ('<figure class="hero-figure" aria-labelledby="line-caption">'
             f'<div class="panorama-box">{art}</div>'
+            f'<div class="find-band"><div class="wrap">{find_bar(site)}</div></div>'
             f'<ol class="stops" aria-label="Office areas along the line, from Deira to JLT">{"".join(items)}</ol>'
             f'<figcaption class="stops-foot"><div class="wrap"><p id="line-caption">{esc(site.home["line_note"])}</p></div></figcaption></figure>')
 
@@ -787,6 +826,7 @@ def build_home(site):
 <a class="btn btn-primary" href="/offices/">Explore Available Offices</a>
 {wa_button(site, "Contact Us on WhatsApp", generic_message("WEB-HOME"), "hero")}
 </div>
+{reviews_link(site, "reviews-link hero-reviews")}
 </div>
 </div>
 {strip_map(site)}
@@ -806,7 +846,7 @@ def build_home(site):
 <div class="btn-row"><a class="btn btn-ghost" href="/offices/">Explore Available Offices</a></div>
 </div></section>
 
-<section class="band" aria-labelledby="types-title"><div class="wrap">
+<section class="band tint" aria-labelledby="types-title"><div class="wrap">
 <div class="band-head"><h2 id="types-title">{esc(h["types_heading"])}</h2>
 <p>Not sure which you need? Our guide to <a href="/blog/private-office-vs-shared-workspace-dubai/">private offices and shared workspaces</a> explains the difference.</p></div>
 <ul class="types">{types}</ul>
@@ -823,7 +863,7 @@ def build_home(site):
 <div>{faq_html(faqs)}</div>
 </div></section>
 
-<section class="band" aria-labelledby="guides-title"><div class="wrap">
+<section class="band tint" aria-labelledby="guides-title"><div class="wrap">
 <div class="band-head"><h2 id="guides-title">{esc(h["guides_heading"])}</h2><p><a class="text-link" href="/blog/">All guides</a></p></div>
 {post_cards(site, site.posts[:3])}
 </div></section>
@@ -1215,6 +1255,8 @@ def build_contact(site):
         addr = f'<p><strong>{esc(b.get("legal_name") or cfg["site_name"])}</strong><br>{esc(b["street_address"])}<br>{esc(b["address_locality"])}</p>'
         if b.get("google_maps_url"):
             addr += f'<p><a class="text-link" href="{esc(b["google_maps_url"])}" target="_blank" rel="noopener">Open in Google Maps</a></p>'
+        if b.get("google_reviews_url"):
+            addr += f'<p>{reviews_link(site)}</p>'
         if b.get("google_maps_embed_src"):
             addr += f'<iframe class="map-frame" src="{esc(b["google_maps_embed_src"])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing the Property Rent Hub office"></iframe>'
         office = f'<h2>Our office</h2>{addr}'

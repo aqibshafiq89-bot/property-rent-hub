@@ -233,8 +233,11 @@ def main():
     if f"Sitemap: {SITE}/sitemap.xml" not in robots:
         problem("robots.txt", "sitemap line missing")
     css = open(os.path.join(DIST, "assets", "css", "site.css"), encoding="utf-8").read()
-    if f'url("{BASE}/assets/fonts/archivo-var.woff2")' not in css:
-        problem("site.css", "font URL does not match the site folder")
+    for font in ("manrope-var.woff2", "bodoni-moda-var.woff2"):
+        if f'url("{BASE}/assets/fonts/{font}")' not in css:
+            problem("site.css", f"font URL for {font} does not match the site folder")
+        if not os.path.exists(os.path.join(DIST, "assets", "fonts", font)):
+            problem("assets", f"font file {font} missing")
     man = json.load(open(os.path.join(DIST, "site.webmanifest")))
     if man["start_url"] != BASE + "/" or not all(i["src"].startswith(BASE + "/assets/") for i in man["icons"]):
         problem("site.webmanifest", "paths do not match the site folder")
