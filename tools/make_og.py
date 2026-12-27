@@ -15,8 +15,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "og")
-FONT_DISPLAY = os.path.join(ROOT, "assets", "fonts", "bodoni-moda-var.woff2")
-FONT_TEXT = os.path.join(ROOT, "assets", "fonts", "manrope-var.woff2")
+FONT_DISPLAY = os.path.join(ROOT, "assets", "fonts", "montserrat-700.woff2")
+FONT_TEXT = os.path.join(ROOT, "assets", "fonts", "open-sans-400.woff2")
 CHROME = os.environ.get("CHROME_PATH", "/usr/bin/google-chrome")
 
 
@@ -36,15 +36,15 @@ def page_html(title, subtitle, img, fonts, logo_uri, wide=False):
               ("position:absolute;top:0;right:0;bottom:0;width:470px;background:url('%s') center/cover no-repeat;" % img)
     text_w = "1080px" if wide else "640px"
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-@font-face{{font-family:D;src:url('{fonts[0]}') format('woff2');font-weight:400 900}}
-@font-face{{font-family:T;src:url('{fonts[1]}') format('woff2');font-weight:200 800}}
+@font-face{{font-family:D;src:url('{fonts[0]}') format('woff2');font-weight:700}}
+@font-face{{font-family:T;src:url('{fonts[1]}') format('woff2');font-weight:400}}
 *{{box-sizing:border-box;margin:0}}
 body{{width:1200px;height:630px;overflow:hidden;font-family:T,Arial,sans-serif;background:#fff}}
 .card{{position:relative;width:1200px;height:630px;background:{'#fff' if wide else '#071629'}}}
 .img{{{img_css}}}
 .text{{position:absolute;left:64px;top:{'52px' if wide else '70px'};width:{text_w}}}
-h1{{font-family:D,Georgia,serif;font-weight:700;font-size:{'56px' if wide else '54px'};line-height:1.06;letter-spacing:-.015em;color:{'#0B1F3A' if wide else '#fff'}}}
-p{{margin-top:20px;font-size:25px;font-weight:500;line-height:1.35;color:{'#3A4B66' if wide else '#C9D4E3'}}}
+h1{{font-family:D,Arial,sans-serif;font-weight:700;font-size:{'52px' if wide else '46px'};line-height:1.12;letter-spacing:-.015em;color:{'#0B1F3A' if wide else '#fff'}}}
+p{{margin-top:20px;font-size:25px;font-weight:400;line-height:1.4;color:{'#3A4B66' if wide else '#C9D4E3'}}}
 .rule{{width:90px;height:5px;background:#C5A04F;margin-bottom:26px;border-radius:3px}}
 .brand{{position:absolute;left:64px;bottom:50px}}
 .brand img{{height:62px;width:auto;display:block}}

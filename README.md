@@ -92,7 +92,7 @@ When an office is let, set `status` to `let` for a few weeks, then `hidden`. To 
 ## Design
 
 - **Colours:** deep navy `#0B1F3A` and logo gold `#C5A04F` on white, with WhatsApp green kept for WhatsApp buttons only. All colours are variables at the top of `assets/css/site.css`.
-- **Fonts:** Bodoni Moda for large headings, Manrope for everything else (`assets/fonts/`).
+- **Fonts:** Montserrat for headings, buttons and card titles (it matches the logo lettering), Open Sans for text (`assets/fonts/`). Both carry Windows hinting so text stays sharp on ordinary screens; `tools/make_fonts.py` rebuilds the files.
 - **Homepage find bar:** visitors pick an area and team size, and WhatsApp opens with the message ready (ref `WEB-FINDBAR`). Without JavaScript the button goes to the contact page.
 - **Office cards:** each office or area shows as a card with a picture. A card uses the office's own first photo when `photos` is filled in `content/properties.json`; otherwise it shows the area's example photo with an "Example photo" label.
 - **Google reviews link:** `business.google_reviews_url` in `site.json` (currently your Google Business Profile). It appears on the homepage, the contact page and in the footer.
@@ -175,4 +175,4 @@ Note: Google no longer shows FAQ rich results in search. The FAQ markup is kept 
 
 ## Licences
 
-The fonts, Bodoni Moda (headings) and Manrope (text), are under the SIL Open Font License (`assets/fonts/LICENSES.md`). The illustrations were drawn for this site (`tools/art.py`). The logo is your own artwork. The WhatsApp glyph is used only to label links that open WhatsApp.
+The fonts, Montserrat (headings) and Open Sans (text), are under the SIL Open Font License (`assets/fonts/LICENSES.md`). The illustrations were drawn for this site (`tools/art.py`). The logo is your own artwork. The WhatsApp glyph is used only to label links that open WhatsApp.
