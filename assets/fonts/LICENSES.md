@@ -1,7 +1,10 @@
 # Font licences
 
-- **Manrope** (manrope-var.woff2), by Mikhail Sharanda, SIL Open Font License 1.1.
-- **Bodoni Moda** (bodoni-moda-var.woff2), by Indestructible Type*, SIL Open Font License 1.1.
+- **Montserrat** (montserrat-600.woff2, montserrat-700.woff2), by Julieta Ulanovsky and the
+  Montserrat Project Authors, SIL Open Font License 1.1.
+- **Open Sans** (open-sans-400.woff2, open-sans-600.woff2, open-sans-700.woff2), by Steve Matteson
+  and the Open Sans Project Authors, SIL Open Font License 1.1.
 
-Both are Latin subsets taken from the Fontsource packages (@fontsource-variable/manrope,
-@fontsource-variable/bodoni-moda). The OFL allows use on websites, including commercial ones.
+Both are Latin subsets from the Fontsource packages (@fontsource/montserrat, @fontsource/open-sans).
+Montserrat was given Windows hinting with ttfautohint (tools/make_fonts.py); Open Sans ships hinted.
+The OFL allows use on websites, including commercial ones.
