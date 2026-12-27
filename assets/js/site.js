@@ -63,6 +63,8 @@
       });
     } else if ((a.getAttribute("href") || "").indexOf("tel:") === 0) {
       track("phone_click", { link_placement: a.getAttribute("data-place"), page_type: pageType });
+    } else if ((a.getAttribute("data-place") || "").indexOf("reviews") === 0) {
+      track("reviews_click", { link_placement: a.getAttribute("data-place"), page_type: pageType });
     }
   });
 
@@ -142,6 +144,31 @@
         try { w.opener = null; } catch (err3) { /* ignore */ }
       } else {
         try { window.location.href = url; } catch (err2) { /* the link in the status message still works */ }
+      }
+    });
+  });
+  /* ------------------------------------------- find-an-office bar → WhatsApp */
+  doc.querySelectorAll("form[data-find]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var area = form.elements.area;
+      var people = form.elements.people;
+      var areaText = area && area.value ? area.options[area.selectedIndex].text : "Dubai";
+      var peopleText = people && people.value ? people.options[people.selectedIndex].text.toLowerCase() : "";
+      var text = "Hello Property Rent Hub, I'm looking for an office in " + areaText +
+        (peopleText ? " for " + peopleText : "") + ". Please share the available options.\nRef: WEB-FINDBAR";
+      var url = "https://wa.me/" + form.getAttribute("data-number") + "?text=" + encodeURIComponent(text);
+      track("generate_lead", {
+        form_name: "find_bar", link_placement: "find-bar",
+        office_area: area ? area.value : "", team_size: people ? people.value : "", page_type: pageType
+      });
+      track("whatsapp_click", { link_placement: "find-bar", office_area: area ? area.value : "", page_type: pageType });
+      var w = null;
+      try { w = window.open(url, "_blank"); } catch (err) { w = null; }
+      if (w) {
+        try { w.opener = null; } catch (err3) { /* ignore */ }
+      } else {
+        try { window.location.href = url; } catch (err2) { /* nothing else to try */ }
       }
     });
   });
