@@ -92,6 +92,19 @@ class Site:
                 self.locations.append(meta)
         self.locations.sort(key=lambda m: m["order"])
         self.loc_by_key = {m["key"]: m for m in self.locations}
+        # Service pages (virtual office, flexi desk): content/services/*.html
+        self.services = []
+        sdir = os.path.join(CONTENT, "services")
+        if os.path.isdir(sdir):
+            for name in os.listdir(sdir):
+                if name.endswith(".html"):
+                    meta, body = parse_content(os.path.join(sdir, name))
+                    meta["body"] = body
+                    for a in meta.get("areas", []):
+                        if a["key"] not in self.loc_by_key:
+                            raise ValueError(f"Service {meta['key']} lists unknown area {a['key']}")
+                    self.services.append(meta)
+        self.services.sort(key=lambda m: m["order"])
         props = load_json(os.path.join(CONTENT, "properties.json"))["properties"]
         self.properties = [p for p in props if p.get("status") != "hidden"]
         for p in self.properties:
@@ -170,6 +183,11 @@ def loc_messages(loc):
         "availability": msg_with_ref(f"Hello Property Rent Hub, I'm looking for an office in {name}. Please share current availability and rental details.\nTeam size: \nMove-in date: ", code),
         "viewing": msg_with_ref(f"Hello Property Rent Hub, I'd like to book an office viewing in {name}. Which times are available?", code),
     }
+
+
+def service_messages(svc):
+    m = svc["messages"]
+    return {"details": msg_with_ref(m["details"], svc["wa_code"]), "visit": msg_with_ref(m["visit"], svc["wa_code"])}
 
 
 def prop_messages(p, loc):
@@ -588,8 +606,12 @@ def nav_html(site, current):
         f'<li><a href="{l["path"]}"{cur_attr if current == l["path"] else ""}>'
         f'{esc(l.get("long_name", l["name"]))}<span class="menu-note">{esc(l["descriptor"])}</span></a></li>'
         for l in site.locations)
+    off_items = (f'<li><a href="/offices/"{cur_attr if current == "/offices/" else ""}>Available offices'
+                 '<span class="menu-note">Furnished and serviced offices</span></a></li>'
+                 + "".join(f'<li><a href="{s["path"]}"{cur_attr if current == s["path"] else ""}>{esc(s["menu_name"])}'
+                           f'<span class="menu-note">{esc(s["descriptor"])}</span></a></li>' for s in site.services))
     return (f'<nav class="primary-nav" id="primary-nav" aria-label="Main"><ul>'
-            f'<li>{a("/offices/", "Offices")}</li>'
+            f'<li><details><summary>Offices</summary><ul class="menu">{off_items}</ul></details></li>'
             f'<li><details><summary>Locations</summary><ul class="menu">{loc_items}</ul></details></li>'
             f'<li>{a("/blog/", "Guides")}</li><li>{a("/about/", "About")}</li>'
             f'<li>{a("/faq/", "FAQ")}</li><li>{a("/contact/", "Contact")}</li></ul></nav>')
@@ -629,18 +651,19 @@ def footer_html(site):
     offices = "".join(f'<li><a href="{p["path"]}">{esc(p["card_title"])}, {esc(site.loc_by_key[p["location"]]["name"])}</a></li>'
                       for p in site.properties if p.get("status") == "available")
     guides = "".join(f'<li><a href="{p["path"]}">{esc(p["title"])}</a></li>' for p in site.posts[:5])
+    services = "".join(f'<li><a href="{s["path"]}">{esc(s["menu_name"])}</a></li>' for s in site.services)
     year = _dt.date.today().year
     return f'''<footer class="site-footer"><div class="wrap">
 <div class="footer-grid">
 <div class="footer-brand">
 <a href="/">{LOGO_FOOTER}</a>
-<p>Office rental assistance in Dubai: furnished private offices, serviced offices, shared workspaces and Ejari options in five areas.</p>
+<p>Office rental assistance in Dubai: furnished private offices, serviced offices, flexi desks, virtual offices and Ejari options in five areas.</p>
 <address class="nap"><strong>{esc(cfg["site_name"])}</strong><br>{addr}{hours}
 WhatsApp and phone: <a href="tel:{esc(cfg["phone_e164"])}" data-place="footer" class="nowrap">{esc(cfg["phone_display"])}</a><br>
 <a href="{esc(site.wa(generic_message("WEB-FOOTER")))}" target="_blank" rel="noopener" data-wa="footer">Contact Us on WhatsApp</a></address>
 </div>
 <div><h2>Office locations</h2><ul>{locs}</ul></div>
-<div><h2>Offices</h2><ul><li><a href="/offices/">Explore Available Offices</a></li>{offices}<li><a href="/contact/">Book Your Office Viewing</a></li></ul></div>
+<div><h2>Offices</h2><ul><li><a href="/offices/">Explore Available Offices</a></li>{services}{offices}<li><a href="/contact/">Book Your Office Viewing</a></li></ul></div>
 <div><h2>Guides</h2><ul>{guides}<li><a href="/blog/">All guides</a></li></ul></div>
 </div>
 <div class="footer-bottom">
@@ -815,7 +838,8 @@ def build_home(site):
     faqs = [it for g in site.faq["groups"] for it in g["items"] if it.get("home")]
     types = "".join(
         f'<li><h3>{esc(t["name"])}</h3><p>{esc(t["text"])}</p>'
-        f'{wa_button(site, "Ask about " + t["name"].lower() + "s", msg_with_ref(t["message"], "WEB-HOME"), "workspace-types", cls="text-link", icon=False)}</li>'
+        + (f'<p><a class="text-link" href="{t["path"]}">{esc(t["link_text"])}</a></p>' if t.get("path") else "")
+        + f'{wa_button(site, "Ask about " + t["name"].lower() + "s", msg_with_ref(t["message"], "WEB-HOME"), "workspace-types", cls="text-link", icon=False)}</li>'
         for t in h["types"])
     steps = "".join(f'<li><h3>{esc(s["title"])}</h3><p>{esc(s["text"])}</p></li>' for s in h["steps"])
     intro = "".join(f"<p>{esc(p)}</p>" for p in h["intro"])
@@ -953,6 +977,89 @@ def build_location(site, loc):
         nodes.append({"@type": "ItemList", "@id": site.abs(path) + "#offices", "name": f"Offices for rent in {name}",
                       "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": site.abs(p["path"]), "name": p["title"]} for i, p in enumerate(props)]})
     page["schema"] = nodes
+    return page
+
+
+def build_service(site, svc):
+    """Service page (virtual office, flexi desk): what it is, what to check, where we arrange it."""
+    path = svc["path"]
+    m = service_messages(svc)
+    facts = "".join(f'<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>' for k, v in svc["facts"])
+    note = f'<p class="contact-line">{esc(svc["rental_note"])}</p>' if svc.get("rental_note") else ""
+    related = [site.post_by_slug[s] for s in svc.get("related_posts", []) if s in site.post_by_slug]
+    areas = []
+    for a in svc.get("areas", []):
+        loc = site.loc_by_key[a["key"]]
+        lname = loc.get("long_name", loc["name"])
+        msg = msg_with_ref(f"Hello Property Rent Hub, I'm interested in a {svc['short']} in {lname}. "
+                           "Please share the options and what each package includes.", svc["wa_code"])
+        areas.append(f'<li><h3><a href="{loc["path"]}">{esc(lname)}</a></h3><p>{esc(a["note"])}</p>'
+                     f'{wa_button(site, "Ask about " + loc["name"], msg, "service-areas", area=loc["key"], cls="text-link", icon=False)}</li>')
+    others = "".join(f'<li><a href="{s["path"]}">{esc(s["menu_name"])}</a></li>' for s in site.services if s["key"] != svc["key"])
+    sources = ""
+    if svc.get("sources"):
+        sources = ('<section class="sources" aria-labelledby="sources-title"><h2 id="sources-title">Sources</h2><ol>' + "".join(
+            f'<li><a href="{esc(s["url"])}" rel="noopener" target="_blank">{esc(s["title"])}</a></li>' for s in svc["sources"])
+            + f'</ol><p>Reviewed by the Property Rent Hub team on {fmt_date(svc["date_modified"])}. Rules change; check the official source before you act.</p></section>')
+    body = f'''{crumbs_html([("Home", "/"), (svc["name"], path)])}
+<section class="page-head"><div class="wrap">
+<h1>{esc(svc["h1"])}</h1>
+<p class="lede">{esc(svc["lede"])}</p>
+{note}
+<div class="btn-row">
+{wa_button(site, "Get Package Details", m["details"], "service-hero")}
+{wa_button(site, "Book a Visit", m["visit"], "service-hero-visit", cls="btn btn-ghost", icon=False)}
+</div>
+</div></section>
+
+<div class="wrap loc-grid">
+<div>
+<figure class="figure">{picture(svc["image"], image_alt(site, svc["image"]), "(min-width: 1240px) 780px, (min-width: 900px) 62vw, 100vw", eager=True)}
+<figcaption>{esc(caption(image_caption(svc["image"]), svc["image"]))}</figcaption></figure>
+<div class="prose" style="margin-top:28px">{svc["body"]}
+{sources}</div>
+</div>
+<aside class="aside-sticky" aria-labelledby="facts-title">
+<h2 class="facts-title" id="facts-title">{esc(svc["facts_title"])}</h2>
+<dl class="facts">{facts}</dl>
+<div class="btn-row">{wa_button(site, "Get Package Details", m["details"], "service-aside")}</div>
+</aside>
+</div>
+
+<section class="band tint" aria-labelledby="svc-areas-title" style="margin-top:clamp(48px,7vw,96px)"><div class="wrap">
+<div class="band-head"><h2 id="svc-areas-title">{esc(svc["areas_heading"])}</h2><p>{esc(svc["areas_intro"])}</p></div>
+<ul class="types">{"".join(areas)}</ul>
+</div></section>
+
+<section class="band" aria-labelledby="svc-faq-title"><div class="wrap split">
+<div><h2 id="svc-faq-title">{esc(svc["faq_heading"])}</h2>
+<p class="muted">More answers on our <a href="/faq/">FAQ page</a>.</p></div>
+<div>{faq_html(svc["faqs"])}</div>
+</div></section>
+
+<section class="band" aria-labelledby="svc-more-title"><div class="wrap">
+<div class="band-head"><h2 id="svc-more-title">Related guides</h2></div>
+{post_cards(site, related)}
+<h3 style="margin-top:40px">Other workspace options</h3>
+<ul class="area-links"><li><a href="/offices/">Available offices</a></li>{others}</ul>
+</div></section>
+
+{enquiry_band(site, svc["form_heading"], svc["form_text"], "service-form", f"{svc['name']} page", m["visit"])}'''
+    page = {"path": path, "title": svc["seo_title"], "description": svc["meta_description"], "page_type": "service",
+            "body": body, "crumbs": [("Home", "/"), (svc["name"], path)], "mobile_message": m["details"],
+            "modified": svc.get("date_modified", TODAY)}
+    page["og_image_abs"] = site.abs(og_for(f"service-{svc['key']}"))
+    page["og_image_alt"] = image_alt(site, svc["image"])
+    register_og(f"service-{svc['key']}", svc["h1"], svc["descriptor"], svc["image"])
+    places = [{"@type": "Place", "name": f"{site.loc_by_key[a['key']].get('long_name', site.loc_by_key[a['key']]['name'])}, Dubai"}
+              for a in svc.get("areas", [])]
+    service = {"@type": "Service", "@id": site.abs(path) + "#service", "name": svc["name"], "serviceType": svc["service_type"],
+               "description": svc["meta_description"], "url": site.abs(path),
+               "provider": {"@id": site.abs("/#organization")}, "areaServed": places}
+    page["schema"] = [org_node(site), website_node(site),
+                      webpage_node(site, page, "WebPage", {"about": {"@id": site.abs(path) + "#service"},
+                                                           "primaryImageOfPage": {"@type": "ImageObject", "url": site.abs(f"/assets/img/{svc['image']}.webp")}}),
+                      service, breadcrumb_node(site, page)]
     return page
 
 
@@ -1536,6 +1643,10 @@ def build(preview=False):
     for loc in site.locations:
         pg = build_location(site, loc)
         pg["sitemap_images"] = [f"/assets/img/{loc['image']}.webp"]
+        pages.append(pg)
+    for svc in site.services:
+        pg = build_service(site, svc)
+        pg["sitemap_images"] = [f"/assets/img/{svc['image']}.webp"]
         pages.append(pg)
     pages.append(build_offices(site))
     for p in site.properties:

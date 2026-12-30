@@ -1,6 +1,6 @@
 # Property Rent Hub website
 
-A fast, static, SEO-ready website for Property Rent Hub: 25 pages, built from simple content files by a small Python script. No WordPress, no database, nothing to patch.
+A fast, static, SEO-ready website for Property Rent Hub: 27 pages, built from simple content files by a small Python script. No WordPress, no database, nothing to patch.
 
 - **`dist/`** is the finished website. It is published with GitHub Pages at **https://aqibshafiq89-bot.github.io/property-rent-hub/** from the `main` branch of `github.com/aqibshafiq89-bot/property-rent-hub`.
 - Everything else is the source you edit before rebuilding `dist/`.
@@ -12,13 +12,14 @@ A fast, static, SEO-ready website for Property Rent Hub: 25 pages, built from si
 |---|---|
 | Homepage | `/` |
 | Location pages (5) | `/office-for-rent-al-barsha/`, `/office-for-rent-port-saeed/`, `/office-for-rent-sheikh-zayed-road/`, `/office-for-rent-jlt/`, `/office-for-rent-business-bay/` |
+| Service pages (2) | `/virtual-office-ejari-dubai/`, `/flexi-desk-dubai/` |
 | Available offices + one page per office | `/offices/`, `/offices/furnished-office-port-saeed/`, `/offices/furnished-office-al-barsha/` |
 | Guides (blog index + 10 articles) | `/blog/` and `/blog/<article>/` |
 | About, FAQ, Contact, Privacy | `/about/`, `/faq/`, `/contact/`, `/privacy-policy/` |
 | Custom 404 | `/404.html` |
 | Technical files | `sitemap.xml`, `robots.txt`, `site.webmanifest`, `.nojekyll` (GitHub Pages); `_headers` (Netlify/Cloudflare) and `.htaccess` (Apache/cPanel) when `hosting` in `site.json` is not `github-pages` |
 
-Every page has a unique title and meta description, one H1, a canonical tag, Open Graph and Twitter tags, breadcrumbs, and Schema.org data (Organization, WebSite, BreadcrumbList, plus BlogPosting, FAQPage, ItemList, AboutPage or ContactPage where they apply). Content is plain HTML, so nothing depends on JavaScript to be crawled.
+Every page has a unique title and meta description, one H1, a canonical tag, Open Graph and Twitter tags, breadcrumbs, and Schema.org data (Organization, WebSite, BreadcrumbList, plus BlogPosting, FAQPage, ItemList, Service, AboutPage or ContactPage where they apply). Content is plain HTML, so nothing depends on JavaScript to be crawled.
 
 ## Before you go live
 
@@ -139,6 +140,10 @@ A website cannot send a WhatsApp message on the visitor's behalf; the visitor al
 The visitor's choices change in `build.py` (`ENQUIRY_CHOICES`). In GA4 each sent form records a `generate_lead` event with the location, team size and office type (never the name, phone or email); mark it as a key event.
 
 **WhatsApp on every page:** on computers the WhatsApp button stays in the top bar as visitors scroll. On phones and tablets a bar at the bottom of the screen has two buttons, Call and WhatsApp; it slides away while someone is typing in a form or has the menu open. On location and office pages the WhatsApp message names the area or office.
+
+## Service pages
+
+The virtual office and flexi desk pages are built from `content/services/*.html`: settings in the JSON at the top (`seo_title`, `meta_description`, `facts`, `areas`, `faqs`, `related_posts`, `sources`), the page text below. `areas` lists location keys (`port-saeed`, `business-bay`, `sheikh-zayed-road`, `al-barsha`, `jlt`), and each one appears as a card linking to that location page. The pages are listed under **Offices** in the menu and in the footer. To add another service, copy one of the files and give it a new `key`, `path` and `order`. Like the rest of the site, they show no rental figures.
 
 ## Adding a guide
 

@@ -1,8 +1,8 @@
 {
-  "seo_title": "Office for Rent in Dubai | Property Rent Hub",
-  "meta_description": "Find furnished offices for rent in Dubai with Ejari options. Explore Al Barsha, Port Saeed, Sheikh Zayed Road, JLT and Business Bay.",
+  "seo_title": "Office for Rent in Dubai | Business Bay, JLT, Al Barsha, Deira",
+  "meta_description": "Furnished and serviced offices for rent in Business Bay, JLT, Al Barsha, Sheikh Zayed Road and Port Saeed, plus virtual offices and flexi desks with Ejari.",
   "h1": "Find Your Perfect Office for Rent in Dubai",
-  "supporting": "Premium Furnished Offices, Flexible Workspaces and Ejari Solutions Across Dubai.",
+  "supporting": "Premium Furnished and Serviced Offices Across Dubai, plus Flexi Desks and Virtual Offices with Ejari.",
   "intro_heading": "Offices for rent across Dubai, from Deira to JLT",
   "intro": [
     "Looking for an office for rent in Dubai? Property Rent Hub helps entrepreneurs, startups and established companies discover professional workspaces that match their business requirements, preferred location and budget.",
@@ -28,12 +28,16 @@
     {
       "name": "Shared workspace",
       "text": "A desk in a shared office. It keeps costs down for freelancers and one- or two-person companies. Check that the arrangement is accepted for your licence before you sign.",
-      "message": "Hello Property Rent Hub, I'm interested in a shared workspace or desk in Dubai. Please share the options and rental details."
+      "message": "Hello Property Rent Hub, I'm interested in a shared workspace or desk in Dubai. Please share the options and rental details.",
+      "path": "/flexi-desk-dubai/",
+      "link_text": "Flexi desks with Ejari"
     },
     {
       "name": "Virtual office",
       "text": "A business address without a desk of your own. Some licence types accept this and others do not, so confirm with your licensing authority first and ask us what each package includes.",
-      "message": "Hello Property Rent Hub, I'm interested in a virtual office solution in Dubai. Please share the options and what is included."
+      "message": "Hello Property Rent Hub, I'm interested in a virtual office solution in Dubai. Please share the options and what is included.",
+      "path": "/virtual-office-ejari-dubai/",
+      "link_text": "Virtual offices with Ejari"
     }
   ],
   "steps_heading": "How to book an office viewing",
