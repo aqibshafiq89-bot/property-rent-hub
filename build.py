@@ -815,21 +815,58 @@ def reviews_link(site, cls="reviews-link"):
 
 
 def strip_map(site):
-    from art import panorama  # tools/art.py draws the hero illustration
+    """The find-an-office bar, which overlaps the foot of the hero photo."""
+    return f'<div class="find-band"><div class="wrap">{find_bar(site)}</div></div>'
+
+
+def area_strip(site):
+    """The five areas along the Metro line, straight after the opening."""
     items = []
     for l in site.locations:
         label = "JLT" if l["key"] == "jlt" else l.get("long_name", l["name"])
         items.append(f'<li><a href="{l["path"]}"><span class="stop-name">{esc(label)}</span>'
                      f'<span class="stop-note">{esc(l["descriptor"])}</span></a></li>')
-    if is_photo("office-hero"):
-        art = picture("office-hero", IMAGES.get("office-hero", {}).get("alt", ""), "100vw", eager=True, ratio=(1600, 470))
-    else:
-        art = panorama(standalone=False)
     return ('<figure class="hero-figure" aria-labelledby="line-caption">'
-            f'<div class="panorama-box">{art}</div>'
-            f'<div class="find-band"><div class="wrap">{find_bar(site)}</div></div>'
             f'<ol class="stops" aria-label="Office areas along the line, from Deira to JLT">{"".join(items)}</ol>'
             f'<figcaption class="stops-foot"><div class="wrap"><p id="line-caption">{esc(site.home["line_note"])}</p></div></figcaption></figure>')
+
+
+def hero_picture(alt):
+    """Edge-to-edge hero photo with its own crop for phones (tools/make_images.py DERIVED).
+    Empty when the photo or its crops are missing; the hero then sits on plain navy."""
+    sets = {"office-hero-wide": (480, 800, 1200, 1600), "office-hero-tall": (480, 800)}
+    files = [f"{n}-{w}.{x}" for n, ws in sets.items() for w in ws for x in ("webp", "avif")]
+    if not is_photo("office-hero") or not all(os.path.exists(os.path.join(ROOT, "assets", "img", f)) for f in files):
+        return ""
+    def srcset(name, ext):
+        return ", ".join(f"/assets/img/{name}-{w}.{ext} {w}w" for w in sets[name])
+    return ('<picture class="hero-media">'
+            f'<source media="(max-width: 700px)" type="image/avif" srcset="{srcset("office-hero-tall", "avif")}" sizes="100vw">'
+            f'<source media="(max-width: 700px)" type="image/webp" srcset="{srcset("office-hero-tall", "webp")}" sizes="100vw">'
+            f'<source type="image/avif" srcset="{srcset("office-hero-wide", "avif")}" sizes="100vw">'
+            f'<source type="image/webp" srcset="{srcset("office-hero-wide", "webp")}" sizes="100vw">'
+            f'<img src="/assets/img/office-hero-wide-1200.webp" alt="{esc(alt)}" width="1600" height="900" '
+            'fetchpriority="high" loading="eager" decoding="async"></picture>')
+
+
+def title_lines(text):
+    """Split a heading into two lines at its last " for " (a natural break), as block spans."""
+    i = text.rfind(" for ")
+    if i <= 0:
+        return esc(text)
+    return f'<span>{esc(text[:i])}</span> <span>{esc(text[i + 1:])}</span>'
+
+
+def guide_feature(site, posts):
+    """One guide large with its picture, the next four as a short list beside it."""
+    first, rest = posts[0], posts[1:5]
+    media = picture(first["image"], "", "(min-width: 900px) 56vw, 100vw", ratio=(3, 2))
+    items = "".join(f'<li><h3><a href="{p["path"]}">{esc(p["title"])}</a></h3><p>{esc(p["excerpt"])}</p></li>' for p in rest)
+    return ('<div class="guides">'
+            f'<article class="guide-feature"><a class="gf-media" href="{first["path"]}" tabindex="-1" aria-hidden="true">'
+            f'{media}<span class="oc-tag">Example photo</span></a>'
+            f'<h3><a href="{first["path"]}">{esc(first["title"])}</a></h3><p>{esc(first["excerpt"])}</p></article>'
+            f'<ul class="guide-list">{items}</ul></div>')
 
 
 def build_home(site):
@@ -844,25 +881,27 @@ def build_home(site):
     steps = "".join(f'<li><h3>{esc(s["title"])}</h3><p>{esc(s["text"])}</p></li>' for s in h["steps"])
     intro = "".join(f"<p>{esc(p)}</p>" for p in h["intro"])
     body = f'''<section class="hero" aria-labelledby="hero-title">
-<div class="wrap hero-head">
-<h1 id="hero-title">{esc(h["h1"])}</h1>
-<div class="hero-side">
+<div class="hero-stage">
+{hero_picture(IMAGES.get("office-hero", {}).get("alt", ""))}
+<p class="hero-tag">Example photo</p>
+<div class="wrap hero-copy">
+<h1 id="hero-title">{title_lines(h["h1"])}</h1>
+<div class="hero-foot">
 <p class="lede">{esc(h["supporting"])}</p>
-<div class="btn-row">
-<a class="btn btn-primary" href="/offices/">Explore Available Offices</a>
+<a class="btn btn-primary hero-cta" href="/offices/">Explore Available Offices</a>
 </div>
-{reviews_link(site, "reviews-link hero-reviews")}
 </div>
 </div>
 {strip_map(site)}
 </section>
+{area_strip(site)}
 
 <section class="band" aria-labelledby="intro-title"><div class="wrap split">
 <div><h2 id="intro-title">{esc(h["intro_heading"])}</h2>
 <figure class="figure" style="margin-top:28px">{picture("furnished-office-dubai", image_alt(site, "furnished-office-dubai"), "(min-width: 860px) 48vw, 100vw", ratio=(16, 10))}
 <figcaption>{esc(caption(image_caption("furnished-office-dubai"), "furnished-office-dubai"))}</figcaption></figure></div>
 <div class="measure">{intro}<p><strong>{esc(h["intro_close"])}</strong></p>
-<div class="btn-row"><a class="btn btn-ghost" href="/contact/">Book Your Office Viewing</a></div></div>
+<div class="btn-row intro-actions"><a class="btn btn-ghost" href="/contact/">Book Your Office Viewing</a>{reviews_link(site, "reviews-link")}</div></div>
 </div></section>
 
 <section class="band navy on-navy" aria-labelledby="dir-title"><div class="wrap">
@@ -890,7 +929,7 @@ def build_home(site):
 
 <section class="band tint" aria-labelledby="guides-title"><div class="wrap">
 <div class="band-head"><h2 id="guides-title">{esc(h["guides_heading"])}</h2><p><a class="text-link" href="/blog/">All guides</a></p></div>
-{post_cards(site, site.posts[:3])}
+{guide_feature(site, site.posts[:5])}
 </div></section>
 
 {cta_band(site, h["final_heading"], h["final_text"], generic_message("WEB-HOME-CTA"), "home-final")}'''

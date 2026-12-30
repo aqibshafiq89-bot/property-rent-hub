@@ -94,6 +94,8 @@ When an office is let, set `status` to `let` for a few weeks, then `hidden`. To 
 
 - **Colours:** deep navy `#0B1F3A` and logo gold `#C5A04F` on white, with WhatsApp green kept for WhatsApp buttons only. All colours are variables at the top of `assets/css/site.css`.
 - **Fonts:** Montserrat for headings, buttons and card titles (it matches the logo lettering), Open Sans for text (`assets/fonts/`). Both carry Windows hinting so text stays sharp on ordinary screens; `tools/make_fonts.py` rebuilds the files.
+- **Homepage opening:** one photo edge to edge with the headline set large at its foot, one button beside it, and an "Example photo" label in the corner. The photo is the `office-hero` example photo, mirrored so its dark side sits behind the words, with its own tall crop for phones (`office-hero-wide` and `office-hero-tall`, made by `tools/make_images.py` from `photos/office-hero.jpg`). When you have your own photo, replace that file and run the script again.
+- **Guides on the homepage:** the newest guide large with its picture and the next four listed beside it.
 - **Homepage find bar:** visitors pick an area and team size, and WhatsApp opens with the message ready (ref `WEB-FINDBAR`). Without JavaScript the button goes to the contact page.
 - **Office cards:** each office or area shows as a card with a picture. A card uses the office's own first photo when `photos` is filled in `content/properties.json`; otherwise it shows the area's example photo with an "Example photo" label.
 - **Google reviews link:** `business.google_reviews_url` in `site.json` (currently your Google Business Profile). It appears on the homepage, the contact page and in the footer.

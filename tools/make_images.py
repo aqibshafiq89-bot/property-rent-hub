@@ -29,6 +29,13 @@ IMAGES = {
     "furnished-office-jlt": (16, 9),
     "business-bay-office-rental": (16, 9),
 }
+# Extra crops of an existing photo, for art-directed pictures (a wide crop for computers and a
+# tall one for phones). name -> (aspect w, aspect h, focus down, focus across, source photo, mirror).
+# Mirroring is only for example photos with no writing in them.
+DERIVED = {
+    "office-hero-wide": (16, 9, 0.55, 0.5, "office-hero", True),
+    "office-hero-tall": (4, 5, 0.5, 0.56, "office-hero", True),
+}
 WIDTHS = (480, 800, 1200, 1600)
 
 
@@ -37,41 +44,68 @@ def render_svg(path, width):
     return Image.open(io.BytesIO(png)).convert("RGB")
 
 
-def source_image(name, width):
+def spec(name):
+    """(aspect w, aspect h, focus down, focus across, source file name, mirror) for any image."""
+    if name in DERIVED:
+        return DERIVED[name]
+    v = IMAGES[name]
+    return (v[0], v[1], v[2] if len(v) > 2 else 0.5, 0.5, name, False)
+
+
+def crop_photo(name):
+    """The cropped full-size photo for `name`, or None when there is no photo."""
+    aw, ah, focus, across, src, mirror = spec(name)
     for ext in (".jpg", ".jpeg", ".png", ".webp"):
-        p = os.path.join(PHOTOS, name + ext)
+        p = os.path.join(PHOTOS, src + ext)
         if os.path.exists(p):
             im = Image.open(p).convert("RGB")
-            aw, ah = IMAGES[name][:2]
-            focus = IMAGES[name][2] if len(IMAGES[name]) > 2 else 0.5
-            # crop to the target aspect ratio (centred across, `focus` down)
+            if mirror:
+                im = im.transpose(Image.FLIP_LEFT_RIGHT)
+            # crop to the target aspect ratio (`across` from the left, `focus` down)
             tw = im.width
             th = round(tw * ah / aw)
             if th > im.height:
                 th = im.height
                 tw = round(th * aw / ah)
-            left = (im.width - tw) // 2
+            left = round((im.width - tw) * across)
             top = round((im.height - th) * focus)
-            im = im.crop((left, top, left + tw, top + th))
-            return im.resize((width, round(width * ah / aw)), Image.LANCZOS)
+            return im.crop((left, top, left + tw, top + th))
+    return None
+
+
+def widths_for(name):
+    """Never enlarge a photo: keep the sizes up to the crop's own width (always at least one)."""
+    im = crop_photo(name)
+    if im is None:
+        return WIDTHS
+    fit = tuple(w for w in WIDTHS if w <= im.width)
+    return fit or WIDTHS[:1]
+
+
+def source_image(name, width):
+    im = crop_photo(name)
+    if im is not None:
+        aw, ah = spec(name)[:2]
+        return im.resize((width, round(width * ah / aw)), Image.LANCZOS)
     return render_svg(os.path.join(ART, name + ".svg"), width)
 
 
 def save_variants(name):
-    for w in WIDTHS:
+    widths = widths_for(name)
+    for w in widths:
         im = source_image(name, w)
         im.save(os.path.join(IMG, f"{name}-{w}.webp"), "WEBP", quality=82, method=6)
         im.save(os.path.join(IMG, f"{name}-{w}.avif"), "AVIF", quality=60, speed=4)
     # the plain file name (largest size) for sitemaps, Open Graph and sharing
-    big = source_image(name, WIDTHS[-1])
+    big = source_image(name, widths[-1])
     big.save(os.path.join(IMG, f"{name}.webp"), "WEBP", quality=82, method=6)
 
 
 def main():
     os.makedirs(IMG, exist_ok=True)
-    for name in IMAGES:
+    for name in list(IMAGES) + list(DERIVED):
         save_variants(name)
-        print("ok", name)
+        print("ok", name, widths_for(name))
     total = sum(os.path.getsize(os.path.join(IMG, f)) for f in os.listdir(IMG))
     print(f"assets/img total: {total/1024:.0f} KB")
 
