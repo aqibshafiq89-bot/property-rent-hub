@@ -864,7 +864,7 @@ def guide_feature(site, posts):
     items = "".join(f'<li><h3><a href="{p["path"]}">{esc(p["title"])}</a></h3><p>{esc(p["excerpt"])}</p></li>' for p in rest)
     return ('<div class="guides">'
             f'<article class="guide-feature"><a class="gf-media" href="{first["path"]}" tabindex="-1" aria-hidden="true">'
-            f'{media}<span class="oc-tag">Example photo</span></a>'
+            f'{media}</a>'
             f'<h3><a href="{first["path"]}">{esc(first["title"])}</a></h3><p>{esc(first["excerpt"])}</p></article>'
             f'<ul class="guide-list">{items}</ul></div>')
 
@@ -883,7 +883,6 @@ def build_home(site):
     body = f'''<section class="hero" aria-labelledby="hero-title">
 <div class="hero-stage">
 {hero_picture(IMAGES.get("office-hero", {}).get("alt", ""))}
-<p class="hero-tag">Example photo</p>
 <div class="wrap hero-copy">
 <h1 id="hero-title">{title_lines(h["h1"])}</h1>
 <div class="hero-foot">
