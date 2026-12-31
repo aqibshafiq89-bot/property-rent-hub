@@ -133,6 +133,8 @@
       track("phone_click", { link_placement: a.getAttribute("data-place"), page_type: pageType });
     } else if ((a.getAttribute("data-place") || "").indexOf("reviews") === 0) {
       track("reviews_click", { link_placement: a.getAttribute("data-place"), page_type: pageType });
+    } else if (a.hasAttribute("data-social")) {
+      track("social_click", { network: a.getAttribute("data-social"), page_type: pageType });
     }
   });
 

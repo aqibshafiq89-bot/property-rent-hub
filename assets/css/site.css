@@ -699,3 +699,17 @@ h4 { font-size: var(--step-0); font-weight: 700; line-height: 1.35; letter-spaci
   .header-wa { transition: background-color .15s ease, color .15s ease, transform .1s ease, min-height .3s ease, padding .3s ease; }
   .action-bar { transition: transform .25s ease, visibility .25s; }
 }
+
+/* ------------------------------------------- social profile links (footer, contact) */
+.social-links { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; }
+.site-footer .social-links li, .social-links li { margin: 0; }
+.footer-grid .social-links { margin: 18px 0 0; }
+.social-links a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
+  border: 1px solid rgba(217, 183, 110, 0.6); border-radius: var(--radius);
+  color: #fff; font-weight: 600; font-size: 0.92rem; text-decoration: none;
+}
+.social-links a:hover { border-color: var(--brass-light); background: rgba(255, 255, 255, 0.08); }
+.social-links--light a { color: var(--navy); border-color: var(--line); background: #fff; }
+.social-links--light a:hover { border-color: var(--brass); background: var(--paper-2); }
+.follow-title { margin: 22px 0 0; font-size: 1rem; }

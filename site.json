@@ -26,7 +26,10 @@
     "google_maps_embed_src": "",
     "opening_hours": []
   },
-  "social_profiles": [],
+  "social_profiles": [
+    "https://www.facebook.com/cwi99/",
+    "https://www.instagram.com/engr.aqib.abbasi/"
+  ],
   "analytics": {
     "_comment": "Use one of the two: a GA4 measurement ID (G-XXXXXXX) or a Google Tag Manager container ID (GTM-XXXXXXX).",
     "ga4_measurement_id": "",

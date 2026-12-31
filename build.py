@@ -632,6 +632,23 @@ def header_html(site, current):
             + '</div></header>')
 
 
+SOCIAL_NAMES = {"facebook.com": "Facebook", "instagram.com": "Instagram", "linkedin.com": "LinkedIn",
+                "tiktok.com": "TikTok", "youtube.com": "YouTube", "x.com": "X"}
+
+
+def social_links(site, cls="social-links"):
+    """Links to the business's social profiles (site.json social_profiles), named by site."""
+    items = []
+    for url in site.cfg.get("social_profiles", []):
+        host = urlsplit(url).netloc.lower()
+        host = host[4:] if host.startswith("www.") else host
+        name = next((v for k, v in SOCIAL_NAMES.items() if host == k or host.endswith("." + k)), host)
+        items.append(f'<li><a href="{esc(url)}" target="_blank" rel="noopener" data-social="{esc(name.lower())}">{esc(name)}</a></li>')
+    if not items:
+        return ""
+    return f'<ul class="{cls}" aria-label="{esc(site.cfg["site_name"])} on social media">{"".join(items)}</ul>'
+
+
 def footer_html(site):
     cfg = site.cfg
     b = cfg["business"]
@@ -661,6 +678,7 @@ def footer_html(site):
 <address class="nap"><strong>{esc(cfg["site_name"])}</strong><br>{addr}{hours}
 WhatsApp and phone: <a href="tel:{esc(cfg["phone_e164"])}" data-place="footer" class="nowrap">{esc(cfg["phone_display"])}</a><br>
 <a href="{esc(site.wa(generic_message("WEB-FOOTER")))}" target="_blank" rel="noopener" data-wa="footer">Contact Us on WhatsApp</a></address>
+{social_links(site)}
 </div>
 <div><h2>Office locations</h2><ul>{locs}</ul></div>
 <div><h2>Offices</h2><ul><li><a href="/offices/">Explore Available Offices</a></li>{services}{offices}<li><a href="/contact/">Book Your Office Viewing</a></li></ul></div>
@@ -1403,6 +1421,8 @@ def build_contact(site):
             addr += f'<p><a class="text-link" href="{esc(b["google_maps_url"])}" target="_blank" rel="noopener">Open in Google Maps</a></p>'
         if b.get("google_reviews_url"):
             addr += f'<p>{reviews_link(site)}</p>'
+        if cfg.get("social_profiles"):
+            addr += f'<h3 class="follow-title">Follow us</h3>{social_links(site, "social-links social-links--light")}'
         if b.get("google_maps_embed_src"):
             addr += f'<iframe class="map-frame" src="{esc(b["google_maps_embed_src"])}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map showing the Property Rent Hub office"></iframe>'
         office = f'<h2>Our office</h2>{addr}'
